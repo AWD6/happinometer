@@ -190,6 +190,20 @@ body.kiosk .tabbar{transform:translate(-50%,140%);opacity:0;pointer-events:none}
 
 /* rating */
 .rate-stage{display:flex;flex-direction:column;align-items:center}
+.topic-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-family:var(--display);font-size:13.5px;font-weight:500;color:#fff;background:var(--c);box-shadow:0 8px 18px -10px var(--c);margin:0 auto 10px}
+.q-sub{text-align:center;font-size:13.5px;color:var(--ink2);margin:-10px 0 14px;line-height:1.45}
+.topic-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:720px){.topic-grid{grid-template-columns:repeat(3,1fr)}}
+.topic-card{display:flex;flex-direction:column;gap:8px;padding:13px 14px;border-radius:20px;background:rgba(255,255,255,.76);border:2px solid transparent;box-shadow:0 1px 0 #fff inset,0 8px 18px -14px rgba(76,56,170,.45);text-align:left;width:100%;transition:transform .15s,border-color .2s,box-shadow .2s}
+.topic-card:active{transform:scale(.98)}
+.topic-card.on{border-color:var(--c);box-shadow:0 0 0 4px rgba(124,108,255,.1),0 10px 22px -14px var(--c)}
+.topic-card .th{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topic-card .tn{font-family:var(--display);font-weight:500;font-size:15px;display:flex;align-items:center;gap:6px}
+.topic-card .tm{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.fd .tp{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;color:#fff;background:var(--c);margin-top:3px}
+.filter-topics{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding:2px 2px 2px}
+.filter-topics::-webkit-scrollbar{display:none}
+@media (min-width:880px){.filter-topics{grid-column:1/-1;margin-top:0}}
 .rate-hero{width:150px;height:150px;position:relative;margin:0 auto 4px}
 .rate-hero .face{width:100%;height:100%;filter:drop-shadow(0 18px 18px rgba(76,56,170,.22))}
 .rate-hero .face.swap{animation:swap .5s cubic-bezier(.3,1.6,.5,1)}
@@ -434,6 +448,34 @@ const SCORES = {
   4: { label: 'พอใจมาก', c1: '#dcf8c2', c2: '#8fd95a', c3: '#5dbb2d' },
   5: { label: 'พอใจมากที่สุด', c1: '#c6f7e7', c2: '#2fd4a7', c3: '#10b088' },
 };
+const TOPICS = [
+  {
+    v: 'พึงพอใจบริการ',
+    emoji: '✨',
+    color: '#ff6fa5',
+    title: (room) => `วันนี้<em>พึงพอใจบริการ</em><br>ของ <em>${esc(room)}</em> แค่ไหนคะ?`,
+    sub: 'ภาพรวมการให้บริการ ความสะดวก และความรวดเร็ว',
+  },
+  {
+    v: 'พฤติกรรมบริการ',
+    emoji: '💜',
+    color: '#8b6cff',
+    title: (room) => `วันนี้พึงพอใจ<em>พฤติกรรมบริการ</em><br>ของเจ้าหน้าที่ <em>${esc(room)}</em> แค่ไหนคะ?`,
+    sub: 'ความสุภาพ ยิ้มแย้ม เอาใจใส่ และคำแนะนำของเจ้าหน้าที่',
+  },
+  {
+    v: 'สิ่งแวดล้อมของห้องตรวจ',
+    emoji: '🌿',
+    color: '#20c39a',
+    title: (room) => `วันนี้พึงพอใจ<em>สิ่งแวดล้อม</em><br>ของ <em>${esc(room)}</em> แค่ไหนคะ?`,
+    sub: 'ความสะอาด ความเป็นระเบียบ แสงสว่าง และที่นั่งรอตรวจ',
+  },
+];
+const TOPIC_MAP = Object.fromEntries(TOPICS.map((t) => [t.v, t]));
+const normTopic = (r) => {
+  const raw = String((r && (r.topic || r.point)) || '').trim();
+  return TOPIC_MAP[raw] ? raw : TOPICS[0].v;
+};
 const IDLE_RESET_MS = 90000;   // ไม่มีการแตะนานเกินนี้ระหว่างประเมิน → กลับหน้าแรก
 const THANKS_MS = 5000;        // หน้า "ขอบคุณ" แสดงกี่มิลลิวินาที
 const POLL_DASH_MS = 15000;    // ความถี่อัปเดตแดชบอร์ด (real-time polling)
@@ -444,7 +486,7 @@ const POLL_HOME_MS = 30000;
  * ===================================================================== */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const LS = { settings: 'hpm_settings_v1', queue: 'hpm_queue_v1', local: 'hpm_local_v1', recent: 'hpm_recent_v1' };
+const LS = { settings: 'hpm_settings_v1', queue: 'hpm_queue_v1', local: 'hpm_local_v1', recent: 'hpm_recent_v1', topicBag: 'hpm_topic_bag_v1' };
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const pad = (n) => String(n).padStart(2, '0');
@@ -579,7 +621,7 @@ let screen = 'home';
 let survey = null;            // { step, ans:{gender,age,right,score} }
 let idleT = null, thanksT = null;
 let homeStats = null;
-let dash = { period: 'today', from: todayStr(), to: todayStr(), unit: settings.unit || 'ALL', room: currentRoom() || 'ALL', showAllRooms: false };
+let dash = { period: 'today', from: todayStr(), to: todayStr(), unit: settings.unit || 'ALL', room: currentRoom() || 'ALL', topic: 'ALL', showAllRooms: false };
 let dashRecords = [];
 let dashKnownIds = null;
 let fetchToken = 0;
@@ -687,7 +729,8 @@ function seedDemo() {
       const score = pickW([1, 2, 3, 4, 5], [2, 3 - b, 10 - b * 4, 34, 48 + b * 12]);
       const mins = 8 * 60 + Math.floor(Math.random() * 8.5 * 60);
       const time = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
-      out.push({ id: 'demo-' + uid(), ts: new Date(`${date}T${time}:00`).toISOString(), date, time, unit, room, gender: pickW(['ชาย', 'หญิง', 'ไม่ระบุ'], [44, 54, 2]), age: pickW(AGES.map((a) => a.v), [6, 13, 21, 28, 32]), right: pickW(RIGHTS.map((r) => r.v), [44, 22, 20, 14]), score, device: 'demo', isDemo: true });
+      const topic = pickW(TOPICS.map((x) => x.v), [1, 1, 1]);
+      out.push({ id: 'demo-' + uid(), ts: new Date(`${date}T${time}:00`).toISOString(), date, time, unit, room, point: topic, topic, gender: pickW(['ชาย', 'หญิง', 'ไม่ระบุ'], [44, 54, 2]), age: pickW(AGES.map((a) => a.v), [6, 13, 21, 28, 32]), right: pickW(RIGHTS.map((r) => r.v), [44, 22, 20, 14]), score, device: 'demo', isDemo: true });
     }
   }
   save(LS.local, [...load(LS.local, []).filter((x) => !x.isDemo), ...out]);
@@ -858,9 +901,27 @@ function savePicker() {
 /* =====================================================================
  *  SURVEY
  * ===================================================================== */
+function nextRandomTopic() {
+  const st = load(LS.topicBag, { bag: [], last: '' });
+  let bag = Array.isArray(st.bag) ? st.bag.filter((v) => TOPIC_MAP[v]) : [];
+  if (!bag.length) {
+    bag = TOPICS.map((t) => t.v);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    if (bag.length > 1 && bag[0] === st.last) {
+      const swapIdx = 1 + Math.floor(Math.random() * (bag.length - 1));
+      [bag[0], bag[swapIdx]] = [bag[swapIdx], bag[0]];
+    }
+  }
+  const picked = bag.shift();
+  save(LS.topicBag, { bag, last: picked });
+  return picked;
+}
 function startSurvey() {
   if (!settings.room) { openPicker(); toast('เลือกห้องตรวจก่อนเริ่มประเมินนะคะ'); return; }
-  survey = { step: 0, ans: {} };
+  survey = { step: 0, topic: nextRandomTopic(), ans: {} };
   tone([523, 784], 0.1, 'triangle', 0.06, 0.1); buzz();
   go('survey');
 }
@@ -886,7 +947,10 @@ function renderSurvey(dir) {
     <div class="opts">${RIGHTS.map((r) => optBtn('right', r.v, `${rightIcon(r.icon)}<span class="t1">${r.v}</span><span class="t2">${r.sub}</span>`, 'right-opt')).join('')}</div>`;
   } else {
     const sc = survey.ans.score;
-    body = `<h2 class="q-title" style="text-align:center">วันนี้พึงพอใจบริการ<br>ของ <em>${esc(room)}</em> แค่ไหนคะ?</h2>
+    const tp = TOPIC_MAP[survey.topic] || TOPICS[0];
+    body = `<div style="text-align:center"><span class="topic-pill" style="--c:${tp.color}">${tp.emoji} ${esc(tp.v)}</span></div>
+    <h2 class="q-title" style="text-align:center">${tp.title(room)}</h2>
+    <p class="q-sub">${esc(tp.sub)}</p>
     <div class="rate-stage">
       <div class="rate-hero" id="rateHero">${sc ? faceSVG(sc) : '<div class="ph">?</div>'}</div>
       <div class="rate-label" id="rateLabel">${sc ? `<span style="--c:${SCORES[sc].c2}">${SCORES[sc].label}</span>` : '<span class="idle">แตะหน้าที่ตรงกับความรู้สึกของคุณเพื่อบันทึกทันที 👇</span>'}</div>
@@ -935,7 +999,8 @@ function pickScore(n) {
 function submitSurvey() {
   const a = survey.ans; if (!a.score) return;
   const now = new Date();
-  const rec = { id: uid(), ts: now.toISOString(), date: ymd(now), time: hm(now), unit: settings.unit, room: currentRoom(), point: '', gender: a.gender || 'ไม่ระบุ', age: a.age || '', right: a.right || '', score: a.score, device: settings.device };
+  const topic = survey.topic || TOPICS[0].v;
+  const rec = { id: uid(), ts: now.toISOString(), date: ymd(now), time: hm(now), unit: settings.unit, room: currentRoom(), point: topic, topic, gender: a.gender || 'ไม่ระบุ', age: a.age || '', right: a.right || '', score: a.score, device: settings.device };
   const q = load(LS.queue, []); q.push(rec); save(LS.queue, q);
   // optimistic local stats
   homeStats = computeStats([...((homeStats && homeStats._list) || []), rec]);
@@ -975,12 +1040,12 @@ function renderThanks(rec) {
  *  STATS
  * ===================================================================== */
 function computeStats(list) {
-  const st = { n: 0, sum: 0, dist: [0, 0, 0, 0, 0, 0], g: {}, a: {}, r: {}, room: {}, _list: list };
+  const st = { n: 0, sum: 0, dist: [0, 0, 0, 0, 0, 0], g: {}, a: {}, r: {}, t: {}, room: {}, _list: list };
   const add = (m, k, s) => { k = k || 'ไม่ระบุ'; if (!m[k]) m[k] = { n: 0, sum: 0 }; m[k].n++; m[k].sum += s; };
   for (const x of list) {
     const s = +x.score; if (!(s >= 1 && s <= 5)) continue;
     st.n++; st.sum += s; st.dist[s]++;
-    add(st.g, x.gender, s); add(st.a, x.age, s); add(st.r, x.right, s); add(st.room, `${x.unit || '-'}||${x.room || '-'}`, s);
+    add(st.g, x.gender, s); add(st.a, x.age, s); add(st.r, x.right, s); add(st.t, normTopic(x), s); add(st.room, `${x.unit || '-'}||${x.room || '-'}`, s);
   }
   st.avg = st.n ? st.sum / st.n : null;
   st.top2 = st.n ? ((st.dist[4] + st.dist[5]) / st.n) * 100 : null;
@@ -1010,9 +1075,8 @@ function periodLabel() {
   return `${thDate(f)} – ${thDate(t)}`;
 }
 function scopeLabel() {
-  if (dash.unit === 'ALL') return 'ภาพรวมทุกหน่วย';
-  if (dash.room === 'ALL') return dash.unit;
-  return `${dash.unit} › ${dash.room}`;
+  const base = dash.unit === 'ALL' ? 'ภาพรวมทุกหน่วย' : (dash.room === 'ALL' ? dash.unit : `${dash.unit} › ${dash.room}`);
+  return dash.topic === 'ALL' ? base : `${base} · ${dash.topic}`;
 }
 function renderDash() {
   const units = UNITS.map((u) => u.unit);
@@ -1036,6 +1100,10 @@ function renderDash() {
           <select class="inp" id="dRoom" ${dash.unit === 'ALL' ? 'disabled' : ''}><option value="ALL">ทุกห้อง</option>${roomsOfUnit.map((x) => `<option ${x === dash.room ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
           <button class="chip ${isMine ? 'on' : ''}" data-act="d-mine" style="border-radius:16px" ${settings.room ? '' : 'disabled'}>${ic('pin')}</button>
         </div>
+      </div>
+      <div class="filter-topics">
+        <button class="chip ${dash.topic === 'ALL' ? 'on' : ''}" data-act="d-topic" data-v="ALL">ทุกหัวข้อ</button>
+        ${TOPICS.map((t) => `<button class="chip ${dash.topic === t.v ? 'on' : ''}" data-act="d-topic" data-v="${esc(t.v)}">${t.emoji} ${esc(t.v)}</button>`).join('')}
       </div>
     </div>
     <div class="dash-grid" id="dashBody">${dashRecords.length || lastUpdated ? '' : '<div class="skel s5"></div><div class="skel s7"></div><div class="skel s4"></div><div class="skel s4"></div><div class="skel s4"></div>'}</div>
@@ -1068,15 +1136,16 @@ async function loadDash(silent) {
     const lu = $('#lastUpd'); if (lu && lastUpdated) lu.textContent = lastUpdated.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 }
-function filtered() {
-  return dashRecords.filter((r) => (dash.unit === 'ALL' || r.unit === dash.unit) && (dash.room === 'ALL' || r.room === dash.room));
+function filtered(ignoreTopic = false) {
+  return dashRecords.filter((r) => (dash.unit === 'ALL' || r.unit === dash.unit) && (dash.room === 'ALL' || r.room === dash.room) && (ignoreTopic || dash.topic === 'ALL' || normTopic(r) === dash.topic));
 }
 function drawDash(freshIds) {
   const body = $('#dashBody'); if (!body) return;
   const list = filtered(); const st = computeStats(list);
+  const allTopicSt = computeStats(filtered(true));
   $('#dashSub').textContent = `${scopeLabel()} · ${periodLabel()}`;
   if (!st.n) {
-    body.innerHTML = `<div class="card s12 empty">${faceSVG(3)}ยังไม่มีผลประเมินในช่วงนี้<br><span style="font-size:12.5px">ลองเปลี่ยนช่วงเวลา หรือเลือก “ทุกหน่วย”</span></div>`;
+    body.innerHTML = `<div class="card s12 empty">${faceSVG(3)}ยังไม่มีผลประเมินในช่วงนี้<br><span style="font-size:12.5px">ลองเปลี่ยนช่วงเวลา หัวข้อ หรือเลือก “ทุกหน่วย”</span></div>`;
     return;
   }
   const lvlN = Math.min(5, Math.max(1, Math.round(st.avg)));
@@ -1105,6 +1174,10 @@ function drawDash(freshIds) {
       <div class="card-title"><span class="t">${ic('smile')} การกระจายคะแนน</span><span class="muted" style="font-size:12px;font-family:var(--font)">ไม่พอใจ (1–2) ${st.low2.toFixed(1)}%</span></div>
       ${[5, 4, 3, 2, 1].map((s) => { const p = st.dist[s] / st.n * 100; return `<div class="dist-row">${faceSVG(s)}<div><div class="lab"><span>${s} · ${SCORES[s].label}</span></div><div class="bar"><i style="--c:linear-gradient(90deg,${SCORES[s].c1},${SCORES[s].c2})" data-w="${p}"></i></div></div><div class="cnt">${st.dist[s]}<small>${p.toFixed(1)}%</small></div></div>`; }).join('')}
     </div>
+    <div class="card s12">
+      <div class="card-title"><span class="t">${ic('sparkle')} แยกตามหัวข้อประเมิน (3 ชุดคำถาม)</span><span class="muted" style="font-size:12px;font-family:var(--font)">แตะเพื่อกรองหัวข้อ</span></div>
+      <div class="topic-grid">${TOPICS.map((t) => { const d = allTopicSt.t[t.v] || { n: 0, sum: 0 }; const avg = d.n ? d.sum / d.n : null; const pct = allTopicSt.n ? (d.n / allTopicSt.n) * 100 : 0; const on = dash.topic === t.v; return `<button class="topic-card ${on ? 'on' : ''}" style="--c:${t.color}" data-act="d-topic" data-v="${on ? 'ALL' : esc(t.v)}"><div class="th"><span class="tn">${t.emoji} ${esc(t.v)}</span><span class="avg-b" style="--c:${avg ? scoreColor(avg) : '#e4e0f3'};font-size:13px;padding:4px 9px">${avg ? avg.toFixed(2) : '–'}</span></div><div class="bar" style="height:8px"><i style="--c:${t.color}" data-w="${avg ? (avg / 5) * 100 : 0}"></i></div><div class="tm"><span>จำนวน <b>${d.n}</b> คน (${pct.toFixed(0)}%)</span><span>${avg ? ((avg / 5) * 100).toFixed(1) + '%' : 'ยังไม่มีข้อมูล'}</span></div></button>`; }).join('')}</div>
+    </div>
     <div class="card s4">
       <div class="card-title"><span class="t">${ic('users')} เพศ</span></div>
       ${donutBox(gItems, st.n)}
@@ -1124,7 +1197,7 @@ function drawDash(freshIds) {
     </div>
     <div class="card s4">
       <div class="card-title"><span class="t">${ic('sparkle')} ล่าสุด</span><span class="muted" style="font-size:12px;font-family:var(--font)">real-time</span></div>
-      <div class="feed">${recent.map((r) => `<div class="fd ${freshIds && freshIds.has(r.id) ? 'new' : ''}">${faceSVG(+r.score)}<div style="min-width:0"><b>${esc(r.room)} · ${r.score} คะแนน</b><span>${esc(r.gender)} · ${esc(r.age)} · ${esc(r.right)}</span></div><time>${timeAgo(r)}</time></div>`).join('')}</div>
+      <div class="feed">${recent.map((r) => { const tp = TOPIC_MAP[normTopic(r)] || TOPICS[0]; return `<div class="fd ${freshIds && freshIds.has(r.id) ? 'new' : ''}">${faceSVG(+r.score)}<div style="min-width:0"><b>${esc(r.room)} · ${r.score} คะแนน</b><span>${esc(r.gender)} · ${esc(r.age)} · ${esc(r.right)}</span><span class="tp" style="--c:${tp.color}">${tp.emoji} ${esc(tp.v)}</span></div><time>${timeAgo(r)}</time></div>`; }).join('')}</div>
     </div>
     <div class="card s12">
       <div class="card-title"><span class="t">${ic('trophy')} แยกรายหน่วย / ห้องตรวจ</span><span class="muted" style="font-size:12px;font-family:var(--font)">แตะเพื่อดูเฉพาะห้อง</span></div>
@@ -1189,9 +1262,9 @@ function timeAgo(r) {
 function exportCSV() {
   const list = filtered().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   if (!list.length) { toast('ไม่มีข้อมูลให้ดาวน์โหลด'); return; }
-  const head = ['วันที่', 'เวลา', 'หน่วย', 'ห้องตรวจ', 'เพศ', 'ช่วงอายุ', 'สิทธิ์การรักษา', 'คะแนน', 'ระดับ'];
+  const head = ['วันที่', 'เวลา', 'หน่วย', 'ห้องตรวจ', 'หัวข้อประเมิน', 'เพศ', 'ช่วงอายุ', 'สิทธิ์การรักษา', 'คะแนน', 'ระดับ'];
   const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const rows = list.map((r) => [thDate(r.date), r.time, r.unit, r.room, r.gender, r.age, r.right, r.score, (SCORES[r.score] || {}).label].map(q).join(','));
+  const rows = list.map((r) => [thDate(r.date), r.time, r.unit, r.room, normTopic(r), r.gender, r.age, r.right, r.score, (SCORES[r.score] || {}).label].map(q).join(','));
   const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `Happinometer_${scopeLabel().replace(/[\\/:*?"<>| ›]+/g, '_')}_${todayStr()}.csv`;
@@ -1282,6 +1355,7 @@ document.addEventListener('click', (e) => {
       dashKnownIds = null; renderDash(); break;
     }
     case 'd-mine': dash.unit = settings.unit; dash.room = currentRoom(); renderDash(); break;
+    case 'd-topic': dash.topic = el.dataset.v; renderDash(); break;
     case 'd-room': dash.unit = el.dataset.u; dash.room = el.dataset.r; renderDash(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
     case 'd-allrooms': dash.showAllRooms = !dash.showAllRooms; drawDash(null); break;
     case 'csv': exportCSV(); break;
